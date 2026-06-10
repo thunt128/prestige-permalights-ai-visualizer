@@ -1,0 +1,9 @@
+# Netlify configuration for Prestige PermaLights AI Visualizer.
+# Static single-page site served from the repo root, with serverless
+# functions that proxy the Google APIs using the GOOGLE_API_KEY env var.
+
+[build]
+  publish = "."
+  functions = "netlify/functions"
+  # No build step: this is a static site plus functions.
+  command = ""

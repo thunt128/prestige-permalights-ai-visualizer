@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Prestige PermaLights — AI Visualizer &amp; Quote Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --navy:#0b1f3a; --navy2:#13294b; --gold:#d9a441; --gold2:#f2c66d;
+    --ink:#16202e; --muted:#6a7686; --line:#e3e8ef; --bg:#f5f7fb; --card:#ffffff;
+    --ok:#1f9d57; --warn:#b4690e; --shadow:0 10px 30px rgba(11,31,58,.12);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink);background:var(--bg);line-height:1.5}
+  a{color:var(--navy)}
+  header.top{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;
+    padding:22px 20px;box-shadow:var(--shadow)}
+  .top-inner{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .logo{display:flex;align-items:center;gap:12px}
+  .logo .mark{width:42px;height:42px;border-radius:10px;
+    background:radial-gradient(circle at 30% 30%,var(--gold2),var(--gold));
+    box-shadow:0 0 18px rgba(217,164,65,.6);display:grid;place-items:center;color:#3a2a06;font-weight:800}
+  .logo h1{font-size:20px;margin:0;letter-spacing:.3px}
+  .logo p{margin:0;font-size:12px;color:#b9c4d6}
+  .tagline{margin-left:auto;font-size:13px;color:#cdd7e6}
+  main{max-width:1080px;margin:24px auto 60px;padding:0 16px}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:22px;margin-bottom:20px;box-shadow:var(--shadow)}
+  .step h2{margin:0 0 4px;font-size:18px;display:flex;align-items:center;gap:10px}
+  .step .num{width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;
+    display:grid;place-items:center;font-size:14px;flex:none}
+  .step .sub{color:var(--muted);font-size:13px;margin:0 0 16px}
+  label{font-size:13px;font-weight:600;display:block;margin:12px 0 5px}
+  input[type=text],input[type=number],input[type=email],input[type=tel],textarea,select{
+    width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;
+    background:#fff;color:var(--ink);font-family:inherit}
+  textarea{min-height:64px;resize:vertical}
+  .row{display:flex;gap:14px;flex-wrap:wrap}
+  .row>div{flex:1;min-width:160px}
+  .btn{appearance:none;border:0;border-radius:10px;padding:11px 18px;font-size:14px;font-weight:700;
+    cursor:pointer;background:var(--navy);color:#fff;transition:.15s;display:inline-flex;align-items:center;gap:8px}
+  .btn:hover{background:var(--navy2)}
+  .btn.gold{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#3a2a06}
+  .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .divider{text-align:center;color:var(--muted);font-size:12px;margin:14px 0;position:relative}
+  .divider:before,.divider:after{content:"";position:absolute;top:50%;width:42%;height:1px;background:var(--line)}
+  .divider:before{left:0}.divider:after{right:0}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .chip{border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:13px;cursor:pointer;
+    user-select:none;background:#fff}
+  .chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .preview-wrap{margin-top:14px;display:flex;gap:18px;flex-wrap:wrap}
+  .img-card{flex:1;min-width:280px;background:#0b1320;border-radius:12px;overflow:hidden;
+    border:1px solid var(--line);position:relative}
+  .img-card .cap{position:absolute;top:8px;left:8px;background:rgba(11,31,58,.8);color:#fff;
+    font-size:11px;padding:3px 8px;border-radius:6px}
+  .img-card img,.img-card canvas{display:block;width:100%;height:auto}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px}
+  .note{background:#fff7e8;border:1px solid #f0d79a;color:#7a560b;border-radius:10px;
+    padding:10px 12px;font-size:13px;margin-top:12px}
+  .status{font-size:13px;margin-top:10px;min-height:18px}
+  .status.ok{color:var(--ok)} .status.err{color:#c0392b}
+  .spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;
+    border-radius:50%;display:inline-block;animation:spin .8s linear infinite;vertical-align:-3px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  .toolbar input[type=color]{width:42px;height:34px;padding:2px;border-radius:8px;border:1px solid var(--line)}
+  table.qt{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+  table.qt th,table.qt td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
+  table.qt td.r,table.qt th.r{text-align:right}
+  .total-row td{font-weight:800;font-size:16px;border-top:2px solid var(--navy);border-bottom:0}
+  /* Proposal */
+  #proposal{background:#fff;color:#16202e;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+  .prop-head{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;padding:24px}
+  .prop-head .brand{display:flex;align-items:center;gap:12px}
+  .prop-head h3{margin:0;font-size:22px}
+  .prop-head .sub{color:#c2cde0;font-size:13px}
+  .prop-body{padding:24px}
+  .prop-grid{display:flex;gap:24px;flex-wrap:wrap}
+  .prop-grid>div{flex:1;min-width:220px}
+  .prop-img{width:100%;border-radius:10px;border:1px solid var(--line);margin:14px 0}
+  .kv{font-size:13px;margin:3px 0}.kv b{color:var(--navy)}
+  .lab{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+  .foot{font-size:11px;color:var(--muted);margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+  .hidden{display:none}
+  footer{max-width:1080px;margin:0 auto 40px;padding:0 16px;color:var(--muted);font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div class="logo">
+      <div class="mark">P</div>
+      <div>
+        <h1>Prestige PermaLights</h1>
+        <p>AI Visualizer &amp; Quote Generator</p>
+      </div>
+    </div>
+    <div class="tagline">Permanent architectural lighting · See it before you buy it</div>
+  </div>
+</header>
+
+<main>
+  <!-- STEP 1: get the house photo -->
+  <section class="step" id="step1">
+    <h2><span class="num">1</span> Show us the home</h2>
+    <p class="sub">Enter the property address to pull a Street View photo, or upload your own picture of the house.</p>
+
+    <div class="row">
+      <div style="flex:2">
+        <label for="address">Home address</label>
+        <input type="text" id="address" placeholder="123 Main St, Springfield, IL" />
+      </div>
+      <div style="flex:0 0 auto;display:flex;align-items:flex-end">
+        <button class="btn" id="fetchBtn">Get Street View photo</button>
+      </div>
+    </div>
+
+    <div class="divider">OR</div>
+
+    <label for="upload">Upload a photo of the house</label>
+    <input type="file" id="upload" accept="image/*" />
+    <p class="hint">A clear, straight-on daytime photo of the front of the house works best.</p>
+
+    <div class="status" id="s1status"></div>
+
+    <div class="preview-wrap" id="basePreviewWrap" style="display:none">
+      <div class="img-card" style="max-width:520px">
+        <span class="cap">Original</span>
+        <img id="baseImg" alt="House photo" />
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 2: describe + generate -->
+  <section class="step" id="step2">
+    <h2><span class="num">2</span> Where do you want the lights?</h2>
+    <p class="sub">Pick the areas to light up, add any notes, then generate a realistic preview.</p>
+
+    <label>Lighting areas</label>
+    <div class="chips" id="areaChips">
+      <span class="chip on" data-area="roofline">Roofline</span>
+      <span class="chip on" data-area="eaves">Eaves</span>
+      <span class="chip" data-area="windows">Windows</span>
+      <span class="chip" data-area="peaks &amp; gables">Peaks &amp; gables</span>
+      <span class="chip" data-area="garage">Garage</span>
+      <span class="chip" data-area="porch &amp; columns">Porch &amp; columns</span>
+      <span class="chip" data-area="walkway">Walkway</span>
+    </div>
+
+    <div class="row" style="margin-top:6px">
+      <div>
+        <label for="lightColor">Light color / style notes</label>
+        <input type="text" id="lightColor" placeholder="Warm white, evenly spaced" value="Warm white, evenly spaced" />
+      </div>
+    </div>
+
+    <div class="btnrow">
+      <button class="btn gold" id="genBtn" disabled>✨ Generate AI preview</button>
+      <button class="btn ghost" id="manualBtn" disabled>Draw lights manually</button>
+    </div>
+    <div class="status" id="s2status"></div>
+
+    <div class="preview-wrap" id="aiPreviewWrap" style="display:none">
+      <div class="img-card">
+        <span class="cap" id="previewCap">AI Preview</span>
+        <img id="aiImg" alt="AI lighting preview" />
+      </div>
+    </div>
+
+    <!-- Manual canvas editor (fallback / alternative) -->
+    <div id="manualEditor" class="hidden">
+      <div class="note">
+        Click along the roofline and eaves to drop light points — they connect into a glowing
+        string. Use this if the AI preview is unavailable or you want to fine-tune placement.
+      </div>
+      <div class="toolbar">
+        <span style="font-size:13px;font-weight:600">Bulb color</span>
+        <input type="color" id="bulbColor" value="#ffd27f" />
+        <label style="display:inline;margin:0;font-weight:600;font-size:13px">Spacing</label>
+        <input type="range" id="spacing" min="14" max="60" value="26" style="width:120px" />
+        <button class="btn ghost" id="undoBtn" type="button">Undo point</button>
+        <button class="btn ghost" id="clearBtn" type="button">Clear</button>
+        <button class="btn" id="useManualBtn" type="button">Use this preview</button>
+      </div>
+      <div class="img-card" style="margin-top:12px;max-width:680px;background:#0b1320">
+        <span class="cap">Manual preview · click to place lights</span>
+        <canvas id="editCanvas"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 3: quote -->
+  <section class="step" id="step3">
+    <h2><span class="num">3</span> Build the quote</h2>
+    <p class="sub">Enter the customer details and project size to generate a price.</p>
+
+    <div class="row">
+      <div><label for="custName">Customer name</label><input type="text" id="custName" placeholder="Jane Homeowner" /></div>
+      <div><label for="custPhone">Phone</label><input type="tel" id="custPhone" placeholder="(555) 123-4567" /></div>
+      <div><label for="custEmail">Email</label><input type="email" id="custEmail" placeholder="jane@email.com" /></div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="stories">Home height</label>
+        <select id="stories">
+          <option value="1">1 story</option>
+          <option value="2" selected>2 story</option>
+          <option value="3">3 story</option>
+        </select>
+      </div>
+      <div>
+        <label for="product">Product</label>
+        <select id="product">
+          <option value="string" selected>Regular string permanent lighting</option>
+          <option value="track">Track system</option>
+        </select>
+      </div>
+      <div>
+        <label for="feet">Linear feet</label>
+        <input type="number" id="feet" min="0" step="1" placeholder="e.g. 180" />
+      </div>
+    </div>
+
+    <div class="row" style="align-items:center">
+      <div style="flex:0 0 auto;display:flex;align-items:flex-end;padding-bottom:2px">
+        <label style="display:flex;align-items:center;gap:8px;font-weight:600;margin:0;cursor:pointer">
+          <input type="checkbox" id="premium" style="width:auto" />
+          Premium color-matched package (+$1.50/ft)
+        </label>
+      </div>
+    </div>
+
+    <details style="margin-top:14px">
+      <summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--navy)">Adjust rates</summary>
+      <div class="row" style="margin-top:8px">
+        <div><label>1-story $/ft</label><input type="number" id="r1" value="6" step="0.25" /></div>
+        <div><label>2-story $/ft</label><input type="number" id="r2" value="7" step="0.25" /></div>
+        <div><label>3-story $/ft</label><input type="number" id="r3" value="8" step="0.25" /></div>
+        <div><label>Track $/ft</label><input type="number" id="rTrack" value="13" step="0.25" /></div>
+        <div><label>Premium add-on $/ft</label><input type="number" id="rPrem" value="1.5" step="0.25" /></div>
+      </div>
+      <div class="row">
+        <div><label>Trip / setup fee $</label><input type="number" id="tripFee" value="0" step="5" /></div>
+        <div><label>Discount $</label><input type="number" id="discount" value="0" step="5" /></div>
+        <div><label>Deposit %</label><input type="number" id="depositPct" value="50" step="5" /></div>
+      </div>
+      <p class="hint">Track product is set to $13/ft by default — adjust if your track pricing differs.</p>
+    </details>
+
+    <div class="btnrow">
+      <button class="btn" id="quoteBtn">Calculate quote</button>
+    </div>
+
+    <table class="qt" id="quoteTable" style="display:none">
+      <thead><tr><th>Item</th><th class="r">Detail</th><th class="r">Amount</th></tr></thead>
+      <tbody id="quoteBody"></tbody>
+    </table>
+  </section>
+
+  <!-- STEP 4: proposal -->
+  <section class="step" id="step4">
+    <h2><span class="num">4</span> Customer proposal</h2>
+    <p class="sub">A branded proposal you can present or export to PDF.</p>
+    <div class="btnrow">
+      <button class="btn gold" id="buildProp">Build proposal</button>
+      <button class="btn" id="pdfBtn" disabled>⬇ Export PDF</button>
+      <button class="btn ghost" id="printBtn" disabled>Print</button>
+    </div>
+    <div class="status" id="s4status"></div>
+
+    <div id="proposal" class="hidden" style="margin-top:16px">
+      <div class="prop-head">
+        <div class="brand">
+          <div class="mark" style="width:44px;height:44px;border-radius:10px;background:radial-gradient(circle at 30% 30%,#f2c66d,#d9a441);display:grid;place-items:center;color:#3a2a06;font-weight:800;font-size:20px">P</div>
+          <div>
+            <h3>Prestige PermaLights</h3>
+            <div class="sub">Permanent Architectural Lighting · Proposal</div>
+          </div>
+        </div>
+      </div>
+      <div class="prop-body">
+        <div class="prop-grid">
+          <div>
+            <p class="lab">Prepared for</p>
+            <div class="kv"><b id="pName">—</b></div>
+            <div class="kv" id="pAddr">—</div>
+            <div class="kv" id="pContact">—</div>
+          </div>
+          <div>
+            <p class="lab">Proposal details</p>
+            <div class="kv">Date: <b id="pDate">—</b></div>
+            <div class="kv">Valid for 30 days</div>
+            <div class="kv" id="pScope">—</div>
+          </div>
+        </div>
+
+        <img id="pImg" class="prop-img" alt="Lighting preview" style="display:none" />
+
+        <p class="lab" style="margin-top:8px">Investment</p>
+        <table class="qt" id="pTable"><tbody id="pBody"></tbody></table>
+
+        <div class="foot">
+          This proposal covers professional installation of permanent exterior lighting as described above.
+          The preview image is an AI-generated / illustrative simulation and may differ from the final
+          installation. Final pricing confirmed after on-site measurement. Thank you for considering
+          Prestige PermaLights.
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Prestige PermaLights · AI Visualizer &amp; Quote Generator. Preview images are illustrative simulations.
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  // Shared state
+  var state = {
+    baseDataUrl: null,   // original photo as data URL
+    baseMime: "image/jpeg",
+    previewDataUrl: null, // chosen preview (AI or manual) as data URL
+    quote: null
+  };
+
+  /* ---------- helpers ---------- */
+  function setStatus(el, msg, kind){
+    el.textContent = msg || "";
+    el.className = "status" + (kind ? " " + kind : "");
+  }
+  function dataUrlToBase64(d){ return d.substring(d.indexOf(",") + 1); }
+  function money(n){
+    return "$" + (Math.round(n*100)/100).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+  }
+  function fileToDataUrl(file){
+    return new Promise(function(res,rej){
+      var r = new FileReader();
+      r.onload = function(){ res(r.result); };
+      r.onerror = rej;
+      r.readAsDataURL(file);
+    });
+  }
+  // Load an image, draw to canvas, return a JPEG data URL (normalizes format/size)
+  function normalizeImage(srcDataUrl, maxW){
+    return new Promise(function(res,rej){
+      var img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = function(){
+        var scale = maxW && img.width > maxW ? maxW / img.width : 1;
+        var c = document.createElement("canvas");
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+        res({ dataUrl: c.toDataURL("image/jpeg",0.92), w:c.width, h:c.height });
+      };
+      img.onerror = function(){ rej(new Error("Could not load image.")); };
+      img.src = srcDataUrl;
+    });
+  }
+
+  function onBaseReady(dataUrl){
+    state.baseDataUrl = dataUrl;
+    state.baseMime = "image/jpeg";
+    $("baseImg").src = dataUrl;
+    $("basePreviewWrap").style.display = "flex";
+    $("genBtn").disabled = false;
+    $("manualBtn").disabled = false;
+  }
+
+  /* ---------- STEP 1: address -> street view ---------- */
+  $("fetchBtn").addEventListener("click", function(){
+    var addr = $("address").value.trim();
+    if(!addr){ setStatus($("s1status"),"Please enter an address first.","err"); return; }
+    var btn = this; btn.disabled = true;
+    setStatus($("s1status"),"Fetching Street View photo…");
+    var url = "/.netlify/functions/streetview?address=" + encodeURIComponent(addr) + "&size=640x640&fov=80&pitch=0";
+    fetch(url).then(function(r){
+      var ct = r.headers.get("content-type") || "";
+      if(ct.indexOf("application/json") !== -1){
+        return r.json().then(function(j){ throw new Error(j.error || "No imagery found."); });
+      }
+      if(!r.ok) throw new Error("Street View request failed.");
+      return r.blob();
+    }).then(function(blob){
+      return fileToDataUrl(blob);
+    }).then(function(dataUrl){
+      return normalizeImage(dataUrl, 1024);
+    }).then(function(n){
+      onBaseReady(n.dataUrl);
+      setStatus($("s1status"),"Street View photo loaded. You can also upload your own photo if you prefer.","ok");
+    }).catch(function(err){
+      setStatus($("s1status"), err.message + " Try uploading a photo of the house instead.","err");
+    }).finally(function(){ btn.disabled = false; });
+  });
+
+  /* ---------- STEP 1: upload ---------- */
+  $("upload").addEventListener("change", function(e){
+    var f = e.target.files && e.target.files[0];
+    if(!f) return;
+    setStatus($("s1status"),"Loading photo…");
+    fileToDataUrl(f).then(function(d){ return normalizeImage(d,1024); })
+      .then(function(n){
+        onBaseReady(n.dataUrl);
+        setStatus($("s1status"),"Photo loaded.","ok");
+      }).catch(function(err){ setStatus($("s1status"),err.message,"err"); });
+  });
+
+  /* ---------- STEP 2: area chips ---------- */
+  $("areaChips").addEventListener("click", function(e){
+    if(e.target.classList.contains("chip")) e.target.classList.toggle("on");
+  });
+  function selectedAreas(){
+    var on = $("areaChips").querySelectorAll(".chip.on");
+    return Array.prototype.map.call(on, function(c){ return c.getAttribute("data-area").replace("&amp;","&"); });
+  }
+
+  /* ---------- STEP 2: AI generate ---------- */
+  $("genBtn").addEventListener("click", function(){
+    if(!state.baseDataUrl){ setStatus($("s2status"),"Add a house photo first.","err"); return; }
+    var areas = selectedAreas();
+    if(!areas.length){ setStatus($("s2status"),"Pick at least one lighting area.","err"); return; }
+    var btn = this; btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Generating…';
+    setStatus($("s2status"),"Sending your photo to the AI visualizer (this can take 10–30 seconds)…");
+
+    var payload = {
+      image: dataUrlToBase64(state.baseDataUrl),
+      mimeType: state.baseMime,
+      areas: areas.join(", "),
+      notes: $("lightColor").value.trim()
+    };
+    fetch("/.netlify/functions/generate", {
+      method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(payload)
+    }).then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
+      .then(function(res){
+        if(!res.ok || !res.j.image) throw new Error(res.j.error || "AI preview unavailable.");
+        var dataUrl = "data:" + (res.j.mimeType||"image/png") + ";base64," + res.j.image;
+        $("aiImg").src = dataUrl;
+        $("previewCap").textContent = "AI Preview";
+        $("aiPreviewWrap").style.display = "flex";
+        state.previewDataUrl = dataUrl;
+        setStatus($("s2status"),"AI preview ready. This image will be used in the proposal.","ok");
+      }).catch(function(err){
+        setStatus($("s2status"), err.message + " Switching to manual editor so you can place lights yourself.","err");
+        openManual();
+      }).finally(function(){
+        btn.disabled = false; btn.innerHTML = "✨ Generate AI preview";
+      });
+  });
+
+  /* ---------- STEP 2: manual canvas editor ---------- */
+  var canvas = $("editCanvas"), ctx = canvas.getContext("2d");
+  var bgImg = new Image(), points = [], canvasReady = false;
+
+  $("manualBtn").addEventListener("click", openManual);
+  function openManual(){
+    if(!state.baseDataUrl){ setStatus($("s2status"),"Add a house photo first.","err"); return; }
+    $("manualEditor").classList.remove("hidden");
+    bgImg = new Image();
+    bgImg.onload = function(){
+      var maxW = 660, scale = bgImg.width > maxW ? maxW/bgImg.width : 1;
+      canvas.width = Math.round(bgImg.width*scale);
+      canvas.height = Math.round(bgImg.height*scale);
+      points = []; canvasReady = true; redraw();
+    };
+    bgImg.src = state.baseDataUrl;
+    $("manualEditor").scrollIntoView({behavior:"smooth", block:"nearest"});
+  }
+  canvas.addEventListener("click", function(e){
+    if(!canvasReady) return;
+    var rect = canvas.getBoundingClientRect();
+    var x = (e.clientX-rect.left) * (canvas.width/rect.width);
+    var y = (e.clientY-rect.top) * (canvas.height/rect.height);
+    points.push({x:x,y:y}); redraw();
+  });
+  $("undoBtn").addEventListener("click", function(){ points.pop(); redraw(); });
+  $("clearBtn").addEventListener("click", function(){ points = []; redraw(); });
+  $("bulbColor").addEventListener("input", redraw);
+  $("spacing").addEventListener("input", redraw);
+  function redraw(){
+    if(!canvasReady) return;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    // darken slightly so the lights pop (dusk feel)
+    ctx.drawImage(bgImg,0,0,canvas.width,canvas.height);
+    ctx.fillStyle = "rgba(8,14,30,0.28)";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    var color = $("bulbColor").value, gap = parseInt($("spacing").value,10);
+    // draw bulbs evenly spaced along each segment
+    for(var i=0;i<points.length-1;i++){
+      placeBulbs(points[i], points[i+1], gap, color);
+    }
+    // standalone bulb if a single point
+    if(points.length===1) drawBulb(points[0].x, points[0].y, color);
+  }
+  function placeBulbs(a,b,gap,color){
+    var dx=b.x-a.x, dy=b.y-a.y, len=Math.sqrt(dx*dx+dy*dy);
+    var n=Math.max(1,Math.round(len/gap));
+    for(var i=0;i<=n;i++){
+      drawBulb(a.x+dx*(i/n), a.y+dy*(i/n), color);
+    }
+  }
+  function drawBulb(x,y,color){
+    var g = ctx.createRadialGradient(x,y,0,x,y,11);
+    g.addColorStop(0, color);
+    g.addColorStop(0.35, hexA(color,0.9));
+    g.addColorStop(1, hexA(color,0));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x,y,11,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.arc(x,y,1.7,0,Math.PI*2); ctx.fill();
+  }
+  function hexA(hex,a){
+    var h=hex.replace("#","");
+    if(h.length===3) h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+    var r=parseInt(h.substr(0,2),16),g=parseInt(h.substr(2,2),16),b=parseInt(h.substr(4,2),16);
+    return "rgba("+r+","+g+","+b+","+a+")";
+  }
+  $("useManualBtn").addEventListener("click", function(){
+    if(!points.length){ setStatus($("s2status"),"Place some lights on the photo first.","err"); return; }
+    state.previewDataUrl = canvas.toDataURL("image/jpeg",0.92);
+    $("aiImg").src = state.previewDataUrl;
+    $("previewCap").textContent = "Your Preview";
+    $("aiPreviewWrap").style.display = "flex";
+    setStatus($("s2status"),"Manual preview saved. It will be used in the proposal.","ok");
+  });
+
+  /* ---------- STEP 3: quote ---------- */
+  function computeQuote(){
+    var feet = parseFloat($("feet").value) || 0;
+    if(feet <= 0) return null;
+    var stories = $("stories").value;
+    var product = $("product").value;
+    var premium = $("premium").checked;
+    var r1=+$("r1").value, r2=+$("r2").value, r3=+$("r3").value;
+    var rTrack=+$("rTrack").value, rPrem=+$("rPrem").value;
+    var trip=+$("tripFee").value||0, disc=+$("discount").value||0, depPct=+$("depositPct").value||0;
+
+    var base, baseLabel;
+    if(product==="track"){ base=rTrack; baseLabel="Track system"; }
+    else {
+      base = stories==="1"?r1: stories==="3"?r3 : r2;
+      baseLabel = stories+"-story string lighting";
+    }
+    var premAdd = premium ? rPrem : 0;
+    var perFt = base + premAdd;
+    var lineBase = base*feet;
+    var linePrem = premAdd*feet;
+    var subtotal = lineBase + linePrem + trip;
+    var total = Math.max(0, subtotal - disc);
+    var deposit = total * (depPct/100);
+
+    return {
+      feet:feet, stories:stories, product:product, premium:premium,
+      base:base, baseLabel:baseLabel, premAdd:premAdd, perFt:perFt,
+      lineBase:lineBase, linePrem:linePrem, trip:trip, disc:disc,
+      subtotal:subtotal, total:total, deposit:deposit, depPct:depPct
+    };
+  }
+
+  function renderQuoteTable(q){
+    var rows = "";
+    rows += row(q.baseLabel + " — " + q.feet + " ft", money(q.base) + "/ft", money(q.lineBase));
+    if(q.premium) rows += row("Premium color-matched package", money(q.premAdd) + "/ft", money(q.linePrem));
+    if(q.trip>0) rows += row("Trip / setup fee", "", money(q.trip));
+    if(q.disc>0) rows += row("Discount", "", "-" + money(q.disc));
+    rows += '<tr class="total-row"><td>Total</td><td class="r"></td><td class="r">'+money(q.total)+'</td></tr>';
+    rows += row("Deposit to schedule ("+q.depPct+"%)", "", money(q.deposit));
+    $("quoteBody").innerHTML = rows;
+    $("quoteTable").style.display = "table";
+  }
+  function row(a,b,c){ return "<tr><td>"+a+'</td><td class="r">'+b+'</td><td class="r">'+c+"</td></tr>"; }
+
+  $("quoteBtn").addEventListener("click", function(){
+    var q = computeQuote();
+    if(!q){ alert("Enter the linear feet for the project."); return; }
+    state.quote = q; renderQuoteTable(q);
+  });
+
+  /* ---------- STEP 4: proposal ---------- */
+  $("buildProp").addEventListener("click", function(){
+    var q = state.quote || computeQuote();
+    if(!q){ setStatus($("s4status"),"Calculate a quote in step 3 first.","err"); return; }
+    state.quote = q;
+
+    $("pName").textContent = $("custName").value.trim() || "Valued Customer";
+    var addr = $("address").value.trim();
+    $("pAddr").textContent = addr || "—";
+    var contact = [ $("custPhone").value.trim(), $("custEmail").value.trim() ].filter(Boolean).join(" · ");
+    $("pContact").textContent = contact || "";
+    $("pDate").textContent = new Date().toLocaleDateString();
+
+    var scope = (q.product==="track" ? "Track system" : q.stories + "-story string lighting")
+      + " · " + q.feet + " linear ft" + (q.premium ? " · Premium color-matched" : "");
+    $("pScope").textContent = scope;
+
+    if(state.previewDataUrl){
+      $("pImg").src = state.previewDataUrl;
+      $("pImg").style.display = "block";
+    } else {
+      $("pImg").style.display = "none";
+    }
+
+    // proposal table
+    var rows = "";
+    rows += row(q.baseLabel + " — " + q.feet + " ft", money(q.base)+"/ft", money(q.lineBase));
+    if(q.premium) rows += row("Premium color-matched package", money(q.premAdd)+"/ft", money(q.linePrem));
+    if(q.trip>0) rows += row("Trip / setup fee","",money(q.trip));
+    if(q.disc>0) rows += row("Discount","","-"+money(q.disc));
+    rows += '<tr class="total-row"><td>Total Investment</td><td class="r"></td><td class="r">'+money(q.total)+'</td></tr>';
+    rows += row("Deposit to schedule ("+q.depPct+"%)","",money(q.deposit));
+    $("pBody").innerHTML = rows;
+
+    $("proposal").classList.remove("hidden");
+    $("pdfBtn").disabled = false;
+    $("printBtn").disabled = false;
+    setStatus($("s4status"),"Proposal ready.","ok");
+    $("proposal").scrollIntoView({behavior:"smooth", block:"start"});
+  });
+
+  /* ---------- PDF export ---------- */
+  $("pdfBtn").addEventListener("click", function(){
+    var node = $("proposal");
+    var btn = this; btn.disabled = true; btn.textContent = "Rendering…";
+    html2canvas(node, {scale:2, backgroundColor:"#ffffff", useCORS:true}).then(function(cv){
+      var jsPDF = window.jspdf.jsPDF;
+      var pdf = new jsPDF("p","pt","a4");
+      var pw = pdf.internal.pageSize.getWidth();
+      var ph = pdf.internal.pageSize.getHeight();
+      var imgW = pw, imgH = cv.height * (pw/cv.width);
+      var img = cv.toDataURL("image/jpeg",0.95);
+      var y = 0;
+      // paginate if taller than one page
+      if(imgH <= ph){
+        pdf.addImage(img,"JPEG",0,0,imgW,imgH);
+      } else {
+        var remaining = imgH;
+        while(remaining > 0){
+          pdf.addImage(img,"JPEG",0,y,imgW,imgH);
+          remaining -= ph; y -= ph;
+          if(remaining > 0) pdf.addPage();
+        }
+      }
+      var name = ($("custName").value.trim() || "customer").replace(/[^a-z0-9]+/gi,"-").toLowerCase();
+      pdf.save("prestige-permalights-proposal-" + name + ".pdf");
+    }).catch(function(err){
+      alert("PDF export failed: " + err.message + "\nTry the Print button and 'Save as PDF'.");
+    }).finally(function(){
+      btn.disabled = false; btn.textContent = "⬇ Export PDF";
+    });
+  });
+
+  $("printBtn").addEventListener("click", function(){ window.print(); });
+
+})();
+</script>
+</body>
+</html>
